@@ -1,0 +1,128 @@
+{
+  "id": null,
+  "uid": "database-health",
+  "title": "Database Health",
+  "tags": ["database", "postgres"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Active Connections",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "pg_stat_activity_count",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Transactions per Second",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "rate(pg_stat_database_xact_commit{datname='appdb'}[5m])",
+          "legendFormat": "Commits/s"
+        },
+        {
+          "expr": "rate(pg_stat_database_xact_rollback{datname='appdb'}[5m])",
+          "legendFormat": "Rollbacks/s"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Cache Hit Ratio %",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "pg_stat_database_blks_hit{datname='appdb'} / (pg_stat_database_blks_hit{datname='appdb'} + pg_stat_database_blks_read{datname='appdb'}) * 100",
+          "legendFormat": "Cache Hit %"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 85 },
+              { "color": "green", "value": 95 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Database Size",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "pg_database_size_bytes{datname='appdb'}",
+          "legendFormat": "appdb size"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "bytes" }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Rows Fetched / Inserted / Updated / Deleted",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "rate(pg_stat_database_tup_fetched{datname='appdb'}[5m])",
+          "legendFormat": "Fetched/s"
+        },
+        {
+          "expr": "rate(pg_stat_database_tup_inserted{datname='appdb'}[5m])",
+          "legendFormat": "Inserted/s"
+        },
+        {
+          "expr": "rate(pg_stat_database_tup_updated{datname='appdb'}[5m])",
+          "legendFormat": "Updated/s"
+        },
+        {
+          "expr": "rate(pg_stat_database_tup_deleted{datname='appdb'}[5m])",
+          "legendFormat": "Deleted/s"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "PostgreSQL Up",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 12 },
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "pg_up", "legendFormat": "PostgreSQL" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } }, "type": "value" }
+          ]
+        }
+      }
+    }
+  ]
+}

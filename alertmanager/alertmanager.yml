@@ -1,0 +1,73 @@
+global:
+  resolve_timeout: 5m
+
+  # ── Email settings (update with your SMTP details) ──────────────────────
+  # smtp_smarthost: "smtp.gmail.com:587"
+  # smtp_from: "alerts@yourcompany.com"
+  # smtp_auth_username: "alerts@yourcompany.com"
+  # smtp_auth_password: "your-app-password"
+
+route:
+  group_by: ["alertname", "severity"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: "default"
+
+  routes:
+    # Critical alerts get sent immediately
+    - match:
+        severity: critical
+      receiver: "critical"
+      group_wait: 10s
+      repeat_interval: 1h
+
+    # Warning alerts are grouped and sent every 4 hours
+    - match:
+        severity: warning
+      receiver: "warning"
+      group_wait: 1m
+      repeat_interval: 4h
+
+receivers:
+
+  - name: "default"
+    webhook_configs:
+      - url: "http://localhost:5001/"
+        send_resolved: true
+
+  - name: "critical"
+    # ── Uncomment and fill to send to Slack ────────────────────────────────
+    # slack_configs:
+    #   - api_url: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+    #     channel: "#alerts-critical"
+    #     title: "🔴 CRITICAL: {{ .GroupLabels.alertname }}"
+    #     text: "{{ range .Alerts }}{{ .Annotations.description }}{{ end }}"
+    #     send_resolved: true
+    #
+    # ── Uncomment and fill to send email ────────────────────────────────────
+    # email_configs:
+    #   - to: "ops@yourcompany.com"
+    #     subject: "🔴 CRITICAL Alert: {{ .GroupLabels.alertname }}"
+    #     send_resolved: true
+    webhook_configs:
+      - url: "http://localhost:5001/"
+        send_resolved: true
+
+  - name: "warning"
+    # slack_configs:
+    #   - api_url: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+    #     channel: "#alerts-warning"
+    #     title: "⚠️ WARNING: {{ .GroupLabels.alertname }}"
+    #     text: "{{ range .Alerts }}{{ .Annotations.description }}{{ end }}"
+    webhook_configs:
+      - url: "http://localhost:5001/"
+        send_resolved: true
+
+inhibit_rules:
+  # If a critical alert fires, suppress the corresponding warning alert
+  - source_match:
+      severity: "critical"
+    target_match:
+      severity: "warning"
+    equal: ["alertname", "instance"]
